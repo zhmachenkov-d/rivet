@@ -1,0 +1,4 @@
+#!/bin/sh
+# Reuse the pre-commit branch check for merge commits on main/master.
+
+exec "$(dirname "$0")/pre-commit"
