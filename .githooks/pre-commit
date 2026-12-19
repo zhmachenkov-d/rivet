@@ -1,0 +1,14 @@
+#!/bin/sh
+# Reject commits made directly on main/master.
+
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+
+case "$branch" in
+main|master)
+	echo "Direct commits to '$branch' are forbidden." >&2
+	echo "Create a branch first: git switch -c feat/<description>" >&2
+	exit 1
+	;;
+esac
+
+exit 0
