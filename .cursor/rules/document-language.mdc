@@ -1,0 +1,12 @@
+---
+description: Write project documents in English
+alwaysApply: true
+---
+
+# Document language
+
+Write saved documents in English: README, specs, ADRs, files under `docs/` and `_bmad-output/`, reports, and other text artifacts stored in the repo.
+
+Keep code quotes, file names, identifiers, and error messages as they are.
+
+If a request explicitly asks for another document language, follow that request.
