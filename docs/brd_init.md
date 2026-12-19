@@ -10,7 +10,7 @@
 
 ---
 
-> Retired on 2026-12-19. This BRD is not the contract for builders. The contract is `_bmad-output/brief-rivet-control-plane/brief-rivet-control-plane.md`.
+> Retired on 2026-12-19. This BRD is not the contract for builders. The contract is `_bmad-output/initiative-rivet-control-plane/brief-rivet-control-plane/brief-rivet-control-plane.md`.
 
 ## 1. Executive Summary
 

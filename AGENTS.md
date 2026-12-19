@@ -3,7 +3,7 @@
 
 ## rivet
 
-Rivet is a local orchestrator and control plane: its coordinator assigns work to Claude Code CLI and Cursor CLI and does not write product code itself. There is no application source tree yet. Planning lives in `_bmad-output/`, a checkout of `rivet.specs`. The builder contract is `_bmad-output/brief-rivet-control-plane/brief-rivet-control-plane.md`.
+Rivet is a local orchestrator and control plane: its coordinator assigns work to granted agent providers, starting with Claude Code and Cursor, and does not write product code itself. There is no application source tree yet. Planning lives in `_bmad-output/`, a checkout of `rivet.specs`. The builder contract is `_bmad-output/initiative-rivet-control-plane/brief-rivet-control-plane/brief-rivet-control-plane.md`.
 
 ## Policy
 
@@ -13,11 +13,11 @@ Rivet is a local orchestrator and control plane: its coordinator assigns work to
 - After clone, run `git config core.hooksPath .githooks` — clone does not enable `.githooks/`.
 - Do not commit or push directly to `main` or `master`. Create a branch and open a pull request.
 - Treat `_bmad-output/` as the `rivet.specs` git checkout. Planning commits go there, not into `rivet`.
-- Take product scope from `_bmad-output/brief-rivet-control-plane/brief-rivet-control-plane.md`. `docs/brd_init.md` is retired and is not the builder contract.
+- Take product scope from `_bmad-output/initiative-rivet-control-plane/brief-rivet-control-plane/brief-rivet-control-plane.md`. `docs/brd_init.md` is retired and is not the builder contract.
 
 ## Where things are
 
-- Builder contract: `_bmad-output/brief-rivet-control-plane/brief-rivet-control-plane.md`
+- Builder contract: `_bmad-output/initiative-rivet-control-plane/brief-rivet-control-plane/brief-rivet-control-plane.md`
 - Retired BRD: `docs/brd_init.md`
 - Git hooks: `.githooks/`
 - Code owners: `.github/CODEOWNERS`
