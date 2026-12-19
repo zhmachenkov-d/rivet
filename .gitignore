@@ -1,4 +1,7 @@
 
+# BMad planning output lives in the rivet.specs checkout
+_bmad-output/
+
 # tokenade — per-project cache / scaffold flag / dedup refs
 .tokenade/
 
