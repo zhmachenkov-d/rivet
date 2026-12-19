@@ -21,4 +21,4 @@ use_mcp_healing = "true"
 design_system = ""
 
 [modules.method]
-repo_topology = "polyrepo"
+repo_topology = "monorepo"

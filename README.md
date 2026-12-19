@@ -1,9 +1,12 @@
 # rivet
-Multi-provider orchestrator for coding agents. One factory, any agent — Claude Code, Cursor, Codex. Local or cloud, driven by Jira, GitHub, CI and Slack.
+
+Local orchestrator and control plane for developers who already run Claude Code and Cursor. The coordinator assigns work to those CLIs and does not write product code itself.
+
+The builder contract is `_bmad-output/brief-rivet-control-plane/brief-rivet-control-plane.md`. Planning lives in `_bmad-output/`, a checkout of `rivet.specs`.
 
 ## Git hooks
 
-This repo ships hooks in `.githooks/` that block direct commits and pushes to `main`. After clone:
+This repo ships hooks in `.githooks/` that block direct commits and pushes to `main` and `master`. After clone:
 
 ```sh
 git config core.hooksPath .githooks
