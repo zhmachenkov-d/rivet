@@ -7,3 +7,6 @@ _bmad-output/
 
 # tokenade — legacy per-project embedding model cache (now global)
 .fastembed_cache/
+
+# Python bytecode
+__pycache__/
