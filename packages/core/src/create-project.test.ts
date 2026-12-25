@@ -273,6 +273,16 @@ describe("create project decisions", () => {
     assert.equal(cursor?.missingCliText, "Cursor CLI is not installed.");
   });
 
+  test("usable providers declare their units", () => {
+    const cards = listProviders({ pathEnv: bins({ claude: true, agent: true }) });
+    const claude = cards.find((card) => card.id === "claude-code");
+    const cursor = cards.find((card) => card.id === "cursor");
+    assert.equal(claude?.usable, true);
+    assert.equal(claude?.unit, "dollars");
+    assert.equal(cursor?.usable, true);
+    assert.equal(cursor?.unit, "tokens");
+  });
+
   test("cursor agent and cursor-agent count; grok alone does not", () => {
     assert.equal(
       listProviders({ pathEnv: bins({ claude: false, agent: true }) }).find((c) => c.id === "cursor")
@@ -414,6 +424,117 @@ describe("create project decisions", () => {
     });
     assert.equal(inspect.ok, true);
     assert.equal(inspect.warnings.length, 0);
+  });
+
+  test("empty path stays on step 1 and does not discover", async () => {
+    const inspect = await inspectPick("   ", deps(store(), bins()));
+    assert.equal(inspect.stayOnStep1, true);
+    assert.equal(inspect.discovery, null);
+    assert.equal(inspect.error, null);
+  });
+
+  test("unreadable path stays on step 1", async () => {
+    const inspect = await inspectPick(path.join(dir(), "missing"), deps(store(), bins()));
+    assert.equal(inspect.stayOnStep1, true);
+    assert.equal(inspect.error, "This path cannot be read.");
+  });
+
+  test("permission denied pick stays on step 1", async () => {
+    const root = dir();
+    chmod(root, 0o000);
+    const inspect = await inspectPick(root, deps(store(), bins()));
+    chmod(root, 0o755);
+    assert.equal(inspect.stayOnStep1, true);
+    assert.equal(inspect.error, "Rivet cannot read this folder.");
+  });
+
+  test("hole-only graph names the hole instead of no repository", async () => {
+    const root = dir();
+    const nested = path.join(root, "vendor", "lib");
+    gitInit(nested);
+    chmod(nested, 0o000);
+    const inspect = await inspectPick(root, deps(store(), bins()));
+    chmod(nested, 0o755);
+    assert.equal(inspect.stayOnStep1, false);
+    assert.equal(inspect.error, "Graph hole: vendor/lib cannot be read.");
+    const empty = dir();
+    fs.mkdirSync(path.join(empty, "vendor", "lib"), { recursive: true });
+    writeFile(path.join(empty, "vendor", "lib", ".gitrepo"), "remote = example\n");
+    const checkout = await inspectPick(path.join(empty, "vendor", "lib"), deps(store(), bins()));
+    assert.equal(checkout.stayOnStep1, false);
+    assert.equal(checkout.error, "Graph hole: . checkout is empty.");
+  });
+
+  test("nested hole stays on the graph step", async () => {
+    const root = dir();
+    gitInit(root);
+    writeFile(
+      path.join(root, ".gitmodules"),
+      '[submodule "vendor/lib"]\n\tpath = vendor/lib\n\turl = https://example.test/lib.git\n',
+    );
+    const inspect = await inspectPick(root, deps(store(), bins()));
+    assert.equal(inspect.stayOnStep1, false);
+    assert.equal(inspect.continueReason, "Graph hole: vendor/lib is missing.");
+    assert.equal(inspect.discovery?.holes[0]?.text, "Graph hole: vendor/lib is missing.");
+  });
+
+  test("auto-merge warning stays on inspect until create", async () => {
+    const root = dir();
+    gitInit(root);
+    const inspect = await inspectPick(root, {
+      store: store(),
+      providerProbe: { pathEnv: bins() },
+      autoMerge: {
+        remotesOf: () => [{ name: "origin", url: "https://github.com/acme/root.git" }],
+        client: {
+          async getRepo() {
+            return { allow_auto_merge: true };
+          },
+          async listOpenPulls() {
+            return [];
+          },
+        },
+      },
+    });
+    assert.equal(inspect.ok, true);
+    assert.ok(
+      inspect.warnings.includes(
+        "GitHub auto-merge is on in .. Rivet will not change that setting.",
+      ),
+    );
+    const created = await createProject(
+      { path: root, grants: ["claude-code"] },
+      {
+        store: store(),
+        providerProbe: { pathEnv: bins() },
+        autoMerge: {
+          remotesOf: () => [{ name: "origin", url: "https://github.com/acme/root.git" }],
+          client: {
+            async getRepo() {
+              return { allow_auto_merge: true };
+            },
+            async listOpenPulls() {
+              return [];
+            },
+          },
+        },
+      },
+    );
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    assert.ok(
+      created.warnings.includes(
+        "GitHub auto-merge is on in .. Rivet will not change that setting.",
+      ),
+    );
+  });
+
+  test("GitHub client is read-only", async () => {
+    const { defaultGitHubClient } = await import("./github-automerge.js");
+    const client = defaultGitHubClient();
+    assert.equal(typeof client.getRepo, "function");
+    assert.equal(typeof client.listOpenPulls, "function");
+    assert.equal("updateRepo" in client, false);
   });
 
   test("non-directory pick is refused", async () => {

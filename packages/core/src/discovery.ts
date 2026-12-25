@@ -75,6 +75,7 @@ export function discoverGraph(pickedPath: string): DiscoveryOutcome {
   const holes = new Map<string, DiscoveryHole>();
   const openedBares = new Set<string>();
 
+  const visited = new Set<string>();
   if (isBareGitDir(pickRealpath)) {
     const opened = tryOpenBare(pickRealpath);
     if (!opened.ok) {
@@ -89,11 +90,11 @@ export function discoverGraph(pickedPath: string): DiscoveryOutcome {
       });
     }
   } else {
-    walk(pickRealpath, pickRealpath, repositories, holes, openedBares);
+    walk(pickRealpath, pickRealpath, repositories, holes, openedBares, visited);
     inspectDeclaredTree(pickRealpath, pickRealpath, repositories, holes);
   }
 
-  inspectUnopenedBares(pickRealpath, pickRealpath, openedBares, holes);
+  inspectUnopenedBares(pickRealpath, pickRealpath, openedBares, holes, new Set());
 
   return {
     ok: true,
@@ -113,7 +114,10 @@ function walk(
   repositories: Map<string, DiscoveredRepository>,
   holes: Map<string, DiscoveryHole>,
   openedBares: Set<string>,
+  visited: Set<string>,
 ): void {
+  if (visited.has(dir)) return;
+  visited.add(dir);
   const readable = canReadDir(dir);
   if (readable !== "ok") {
     if (dir !== pickRealpath) {
@@ -207,7 +211,7 @@ function walk(
       addHole(holes, childRel, holeCannotRead(childRel));
       continue;
     }
-    walk(pickRealpath, childReal, repositories, holes, openedBares);
+    walk(pickRealpath, childReal, repositories, holes, openedBares, visited);
   }
 }
 
@@ -299,7 +303,10 @@ function inspectUnopenedBares(
   dir: string,
   openedBares: Set<string>,
   holes: Map<string, DiscoveryHole>,
+  visited: Set<string>,
 ): void {
+  if (visited.has(dir)) return;
+  visited.add(dir);
   const readable = canReadDir(dir);
   if (readable !== "ok") return;
   let entries: fs.Dirent[] = [];
@@ -332,7 +339,7 @@ function inspectUnopenedBares(
       }
     }
     if (!isBareGitDir(childReal)) {
-      inspectUnopenedBares(pickRealpath, childReal, openedBares, holes);
+      inspectUnopenedBares(pickRealpath, childReal, openedBares, holes, visited);
     }
   }
 }

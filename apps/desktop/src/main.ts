@@ -53,9 +53,14 @@ async function handleRpc(request: RpcRequest): Promise<RpcResponse> {
       inspectGeneration += 1;
       const token = inspectGeneration;
       const result = await inspectPick(request.params.path, deps(), {
-        current: inspectGeneration,
+        get current() {
+          return inspectGeneration;
+        },
         token,
       });
+      if (token !== inspectGeneration) {
+        return { id: request.id, ok: true, result };
+      }
       session.lastInspect = result;
       return { id: request.id, ok: true, result };
     }
@@ -128,14 +133,32 @@ function startSocket(): void {
       for (const line of lines) {
         if (!line.trim()) continue;
         void (async () => {
-          const request = JSON.parse(line) as RpcRequest;
-          const response = await handleRpc(request);
-          socket.write(`${JSON.stringify(response)}\n`);
+          try {
+            const request = JSON.parse(line) as RpcRequest;
+            const response = await handleRpc(request);
+            socket.write(`${JSON.stringify(response)}\n`);
+          } catch (error) {
+            socket.write(
+              `${JSON.stringify({
+                id: "invalid",
+                ok: false,
+                error: error instanceof Error ? error.message : "Invalid request.",
+              })}\n`,
+            );
+          }
         })();
       }
     });
   });
-  server.listen(address);
+  server.listen(address, () => {
+    if (process.platform !== "win32") {
+      try {
+        fs.chmodSync(address, 0o600);
+      } catch {
+        /* ignore */
+      }
+    }
+  });
 }
 
 function createWindow(): void {
@@ -186,6 +209,8 @@ function createTray(): void {
   );
   tray.on("click", () => createWindow());
 }
+
+app.setName("Rivet");
 
 if (process.env.RIVET_USER_DATA) {
   app.setPath("userData", process.env.RIVET_USER_DATA);

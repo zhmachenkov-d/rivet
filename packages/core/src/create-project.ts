@@ -112,6 +112,7 @@ export async function inspectPick(
   if (generation && generation.current !== generation.token) {
     return emptyInspect(providers);
   }
+  const stale = () => Boolean(generation && generation.current !== generation.token);
   if (!outcome.ok) {
     return {
       ok: false,
@@ -124,17 +125,9 @@ export async function inspectPick(
     };
   }
   const discovery = outcome.result;
-  if (discovery.repositories.length === 0) {
-    return {
-      ok: false,
-      stayOnStep1: true,
-      error: NO_REPOSITORY,
-      continueReason: NO_REPOSITORY,
-      discovery,
-      warnings: [],
-      providers,
-    };
-  }
+  const auto = await readAutoMerge(discovery.repositories, deps.autoMerge);
+  if (stale()) return emptyInspect(providers);
+  const autoWarnings = auto.warnings.map((warning) => warning.text);
   if (discovery.holes.length > 0) {
     const hole = discovery.holes[0].text;
     return {
@@ -143,7 +136,18 @@ export async function inspectPick(
       error: hole,
       continueReason: hole,
       discovery,
-      warnings: [],
+      warnings: autoWarnings,
+      providers,
+    };
+  }
+  if (discovery.repositories.length === 0) {
+    return {
+      ok: false,
+      stayOnStep1: true,
+      error: NO_REPOSITORY,
+      continueReason: NO_REPOSITORY,
+      discovery,
+      warnings: autoWarnings,
       providers,
     };
   }
@@ -162,8 +166,7 @@ export async function inspectPick(
   }
   const warnings: string[] = [];
   if (overlap.kind === "warn") warnings.push(overlap.warning);
-  const auto = await readAutoMerge(discovery.repositories, deps.autoMerge);
-  for (const warning of auto.warnings) warnings.push(warning.text);
+  for (const warning of autoWarnings) warnings.push(warning);
   return {
     ok: true,
     stayOnStep1: false,

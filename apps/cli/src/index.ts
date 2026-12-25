@@ -92,11 +92,12 @@ export async function runCli(
     io.stderr("Error: This path cannot be read.");
     return 1;
   }
+  const pickedPath = path.resolve(parsed.path);
   await runtime.startElectron();
   const inspect = await runtime.request({
     id: "inspect",
     method: "inspect",
-    params: { path: parsed.path },
+    params: { path: pickedPath },
   });
   const inspectResult = inspect.result as InspectResult | undefined;
   if (!inspect.ok || !inspectResult) {
@@ -123,7 +124,7 @@ export async function runCli(
   const created = await runtime.request({
     id: "create",
     method: "create",
-    params: { path: parsed.path, grants: parsed.grants },
+    params: { path: pickedPath, grants: parsed.grants },
   });
   const outcome = created.result as CreateOutcome | undefined;
   if (!created.ok || !outcome || !outcome.ok) {
@@ -189,15 +190,14 @@ export async function startElectronProcess(userData: string): Promise<void> {
     "../../desktop",
   );
   const electronPkg = path.resolve(desktopRoot, "../../node_modules/electron/cli.js");
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  env.RIVET_USER_DATA = userData;
+  env.RIVET_HEADLESS = process.env.RIVET_HEADLESS ?? "1";
   const child = spawn(process.env.npm_node_execpath || "node", [electronPkg, desktopRoot], {
     detached: true,
     stdio: "ignore",
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: "",
-      RIVET_USER_DATA: userData,
-      RIVET_HEADLESS: process.env.RIVET_HEADLESS ?? "1",
-    },
+    env,
   });
   child.unref();
   await waitForSocket(userData);

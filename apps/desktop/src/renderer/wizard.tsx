@@ -44,10 +44,16 @@ export function Wizard({
       return;
     }
     setDiscovering(true);
-    const result = await window.rivet.inspect(nextPath);
-    if (token !== generation.current) return;
-    setInspect(result);
-    setDiscovering(false);
+    try {
+      const result = await window.rivet.inspect(nextPath);
+      if (token !== generation.current) return;
+      setInspect(result);
+    } catch {
+      if (token !== generation.current) return;
+      setFieldError("This path cannot be read.");
+    } finally {
+      if (token === generation.current) setDiscovering(false);
+    }
   }
 
   const continueReason = useMemo(() => {
@@ -131,7 +137,7 @@ export function Wizard({
         guardrail: guardrail.trim() ? { note: guardrail.trim() } : null,
       });
       if (outcome.ok) onCreated(outcome.project);
-      else setFieldError(outcome.error);
+      else setFieldError(outcome.error ?? "No provider is granted.");
     }
   }
 
@@ -180,10 +186,9 @@ export function Wizard({
                 id="folder-path"
                 value={pickedPath}
                 onChange={(event) => {
-                  setPickedPath(event.target.value);
-                  generation.current += 1;
-                  setInspect(null);
-                  setDiscovering(false);
+                  const nextPath = event.target.value;
+                  setPickedPath(nextPath);
+                  void discover(nextPath);
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void submitPath();
@@ -223,6 +228,9 @@ export function Wizard({
             ))}
             {inspect && !inspect.stayOnStep1 && inspect.error && (
               <p className="mt-2">{inspect.error}</p>
+            )}
+            {fieldError && step === 1 && (
+              <p className="mt-2">{fieldError}</p>
             )}
           </section>
         )}
@@ -313,6 +321,7 @@ export function Wizard({
               placeholder="Leave empty to skip"
               onChange={(event) => setGuardrail(event.target.value)}
             />
+            {fieldError && <p className="mt-2">{fieldError}</p>}
           </section>
         )}
 

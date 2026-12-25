@@ -202,6 +202,17 @@ describe("discovery", () => {
     assert.equal(outcome.error, "Rivet cannot read this folder.");
   });
 
+  test("symlink cycle does not hang discovery", () => {
+    const root = dir();
+    gitInit(root);
+    const loop = path.join(root, "loop");
+    fs.symlinkSync(root, loop);
+    const outcome = discoverGraph(root);
+    assert.equal(outcome.ok, true);
+    if (!outcome.ok) return;
+    assert.ok(outcome.result.repositories.some((repo) => repo.path === "."));
+  });
+
   test("non-directory pick stays a path failure", () => {
     const root = dir();
     const file = path.join(root, "file.txt");

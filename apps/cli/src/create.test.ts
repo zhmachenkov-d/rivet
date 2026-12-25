@@ -240,6 +240,91 @@ describe("cli create", () => {
     );
   });
 
+  test("relative create path is resolved before inspect", async () => {
+    let seen = "";
+    const code = await runCli(
+      ["project", "create", ".", "--grant", "claude-code"],
+      { stdout: () => undefined, stderr: () => undefined },
+      {
+        userData: tmp(),
+        startElectron: async () => undefined,
+        request: async (payload) => {
+          if (payload.method === "inspect") {
+            seen = payload.params.path;
+            return {
+              id: payload.id,
+              ok: true,
+              result: {
+                ok: false,
+                stayOnStep1: true,
+                error: "This folder has no git repository.",
+                continueReason: "This folder has no git repository.",
+                discovery: null,
+                warnings: [],
+                providers: [],
+              },
+            };
+          }
+          throw new Error("should not create");
+        },
+      },
+    );
+    assert.equal(code, 1);
+    assert.equal(seen, path.resolve("."));
+  });
+
+  test("create starts Electron before inspect", async () => {
+    let started = 0;
+    const lines: string[] = [];
+    const code = await runCli(
+      ["project", "create", "/tmp/repo", "--grant", "claude-code"],
+      { stdout: (line) => lines.push(line), stderr: (line) => lines.push(line) },
+      {
+        userData: tmp(),
+        startElectron: async () => {
+          started += 1;
+        },
+        request: async (payload) => {
+          if (payload.method === "inspect") {
+            return {
+              id: payload.id,
+              ok: true,
+              result: {
+                ok: true,
+                stayOnStep1: false,
+                error: null,
+                continueReason: null,
+                discovery: {
+                  pickRealpath: "/tmp/repo",
+                  repositories: [{ path: ".", contour: "Root git repository", kind: "worktree", absPath: "/tmp/repo" }],
+                  holes: [],
+                },
+                warnings: [],
+                providers: [],
+              },
+            };
+          }
+          return {
+            id: payload.id,
+            ok: true,
+            result: {
+              ok: true,
+              project: { displayName: "repo", grants: ["claude-code"] },
+              discovery: { repositories: [], holes: [] },
+              warnings: [],
+              grants: ["claude-code"],
+              capsSummary: "No caps set",
+              guardrailsSummary: "No guardrails set",
+            },
+          };
+        },
+      },
+    );
+    assert.equal(started, 1);
+    assert.equal(code, 0);
+    assert.ok(lines.some((line) => line.includes("created")));
+  });
+
   test("local socket attach talks to a living process", async () => {
     const userData = tmp();
     const address = attachAddress(userData);

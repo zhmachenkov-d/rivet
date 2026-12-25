@@ -21,8 +21,8 @@
   "scripts": {
     "postinstall": "node scripts/rebuild-native.mjs",
     "build": "npm run build -w @rivet/core && npm run build -w @rivet/cli && npm run build -w @rivet/desktop",
-    "dev": "npm run dev -w @rivet/desktop",
-    "cli": "npm run start -w @rivet/cli --",
+    "dev": "npm run build -w @rivet/core && npm run build -w @rivet/desktop && npm run start -w @rivet/desktop",
+    "cli": "npm run build -w @rivet/core && npm run build -w @rivet/cli && npm run start -w @rivet/cli --",
     "test": "node scripts/run-tests.mjs",
     "rebuild:native": "node scripts/rebuild-native.mjs"
   },
