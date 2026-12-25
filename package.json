@@ -1,0 +1,33 @@
+{
+  "name": "rivet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local orchestrator and control plane",
+  "license": "SEE LICENSE IN LICENSE",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22",
+    "electronNode": "24.24.0",
+    "python": "3.14.11"
+  },
+  "rivet": {
+    "electron": "45.8.2",
+    "electronNode": "24.24.0",
+    "pythonPlugins": "3.14.11"
+  },
+  "scripts": {
+    "postinstall": "node scripts/rebuild-native.mjs",
+    "build": "npm run build -w @rivet/core && npm run build -w @rivet/cli && npm run build -w @rivet/desktop",
+    "dev": "npm run build -w @rivet/core && npm run build -w @rivet/desktop && npm run start -w @rivet/desktop",
+    "cli": "npm run build -w @rivet/core && npm run build -w @rivet/cli && npm run start -w @rivet/cli --",
+    "test": "node scripts/run-tests.mjs",
+    "rebuild:native": "node scripts/rebuild-native.mjs"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "4.2.1",
+    "typescript": "7.1.2"
+  }
+}

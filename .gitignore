@@ -10,3 +10,11 @@ _bmad-output/
 
 # Python bytecode
 __pycache__/
+
+# Application
+node_modules/
+dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.vite/
